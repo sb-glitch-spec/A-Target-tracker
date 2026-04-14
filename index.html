@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A* Target Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background: #0a0a0f;
+color: #e8e8f0;
+font-family: ‘Syne’, sans-serif;
+min-height: 100vh;
+padding: 20px 14px 40px;
+}
+
+header { text-align: center; margin-bottom: 28px; }
+
+header h1 {
+color: #ffd166;
+text-transform: uppercase;
+letter-spacing: 3px;
+font-size: 1rem;
+font-weight: 800;
+}
+
+header p {
+font-family: ‘DM Mono’, monospace;
+color: #5a5a72;
+font-size: 0.68rem;
+margin-top: 5px;
+}
+
+.subject {
+border-radius: 14px;
+margin-bottom: 18px;
+overflow: hidden;
+border: 1px solid #1e1e2e;
+background: #111118;
+}
+
+.subject.bio { border-left: 3px solid #00e5a0; }
+.subject.chem { border-left: 3px solid #ff6b35; }
+.subject.econ { border-left: 3px solid #7b8fff; }
+
+.subject-head {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 12px 14px;
+background: #111118;
+border-bottom: 1px solid #1e1e2e;
+}
+
+.subject-name {
+font-size: 0.8rem;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: 2px;
+}
+
+.bio .subject-name { color: #00e5a0; }
+.chem .subject-name { color: #ff6b35; }
+.econ .subject-name { color: #7b8fff; }
+
+.subject-boundary {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.6rem;
+padding: 3px 8px;
+border-radius: 20px;
+}
+
+.bio .subject-boundary { background: rgba(0,229,160,0.1); color: #00e5a0; border: 1px solid rgba(0,229,160,0.25); }
+.chem .subject-boundary { background: rgba(255,107,53,0.1); color: #ff6b35; border: 1px solid rgba(255,107,53,0.25); }
+.econ .subject-boundary { background: rgba(123,143,255,0.1); color: #7b8fff; border: 1px solid rgba(123,143,255,0.25); }
+
+.paper-card {
+background: #111118;
+border-bottom: 1px solid #1e1e2e;
+padding: 12px 14px;
+}
+
+.paper-card.ticked { opacity: 0.4; }
+
+.card-top {
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-bottom: 10px;
+}
+
+.paper-name {
+font-size: 0.85rem;
+font-weight: 700;
+color: #e8e8f0;
+}
+
+.paper-card.ticked .paper-name {
+text-decoration: line-through;
+color: #5a5a72;
+}
+
+.tick-box {
+appearance: none;
+-webkit-appearance: none;
+width: 26px;
+height: 26px;
+border-radius: 7px;
+border: 2px solid #1e1e2e;
+background: #16161f;
+cursor: pointer;
+position: relative;
+flex-shrink: 0;
+transition: all 0.2s ease;
+}
+
+.tick-box:checked {
+border-color: #ffd166;
+background: #ffd166;
+}
+
+.tick-box:checked::after {
+content: ‘\2713’;
+position: absolute;
+top: 50%; left: 50%;
+transform: translate(-50%, -52%);
+color: #0a0a0f;
+font-size: 0.82rem;
+font-weight: 900;
+line-height: 1;
+}
+
+.card-stats {
+display: flex;
+gap: 7px;
+margin-bottom: 10px;
+}
+
+.stat-box {
+flex: 1;
+background: #16161f;
+border: 1px solid #1e1e2e;
+border-radius: 8px;
+padding: 6px 4px;
+text-align: center;
+}
+
+.stat-label {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.5rem;
+color: #5a5a72;
+text-transform: uppercase;
+letter-spacing: 0.4px;
+display: block;
+margin-bottom: 3px;
+}
+
+.stat-value {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.9rem;
+font-weight: 700;
+color: #e8e8f0;
+}
+
+.target-box .stat-value { font-size: 1.05rem; }
+.bio .target-box .stat-value { color: #00e5a0; }
+.chem .target-box .stat-value { color: #ff6b35; }
+.econ .target-box .stat-value { color: #7b8fff; }
+
+.bar-row {
+display: flex;
+align-items: center;
+gap: 8px;
+margin-bottom: 10px;
+}
+
+.bar-bg {
+flex: 1;
+height: 5px;
+background: #1e1e2e;
+border-radius: 3px;
+overflow: hidden;
+}
+
+.bar-fill { height: 100%; border-radius: 3px; }
+.bio .bar-fill { background: #00e5a0; }
+.chem .bar-fill { background: #ff6b35; }
+.econ .bar-fill { background: #7b8fff; }
+
+.bar-pct {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.7rem;
+font-weight: 700;
+min-width: 34px;
+text-align: right;
+}
+
+.bio .bar-pct { color: #00e5a0; }
+.chem .bar-pct { color: #ff6b35; }
+.econ .bar-pct { color: #7b8fff; }
+
+.card-bottom {
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.score-label {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.58rem;
+color: #5a5a72;
+white-space: nowrap;
+}
+
+.score-input {
+background: #16161f;
+border: 1px solid #1e1e2e;
+border-radius: 7px;
+color: #e8e8f0;
+font-family: ‘DM Mono’, monospace;
+font-size: 0.82rem;
+padding: 5px 8px;
+width: 62px;
+text-align: center;
+outline: none;
+transition: border-color 0.2s;
+}
+
+.score-input:focus { border-color: #ffd166; }
+
+.status-pill {
+flex: 1;
+font-family: ‘DM Mono’, monospace;
+font-size: 0.62rem;
+font-weight: 700;
+padding: 5px 8px;
+border-radius: 20px;
+text-align: center;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.status-pill.empty { color: #5a5a72; background: transparent; border: 1px solid #1e1e2e; }
+.status-pill.on-track { background: rgba(0,229,160,0.12); color: #00e5a0; border: 1px solid rgba(0,229,160,0.25); }
+.status-pill.below { background: rgba(255,77,109,0.12); color: #ff4d6d; border: 1px solid rgba(255,77,109,0.25); }
+
+.total-row {
+background: rgba(255,209,102,0.04);
+padding: 10px 14px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+border-top: 1px solid #1e1e2e;
+}
+
+.total-label {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.62rem;
+text-transform: uppercase;
+letter-spacing: 1px;
+color: #ffd166;
+}
+
+.total-nums {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.72rem;
+color: #ffd166;
+font-weight: 700;
+}
+
+.footnote {
+text-align: center;
+font-family: ‘DM Mono’, monospace;
+font-size: 0.6rem;
+color: #5a5a72;
+margin-top: 8px;
+line-height: 1.7;
+}
+</style>
+
+</head>
+<body>
+
+<header>
+  <h1>A* Target Sheet &#8212; Summer 2026</h1>
+  <p>Buffered targets &middot; Enter scores &middot; Tick when consistently hitting</p>
+</header>
+
+<!-- BIOLOGY -->
+
+<div class="subject bio">
+  <div class="subject-head">
+    <span class="subject-name">AQA Biology</span>
+    <span class="subject-boundary">A* &#8776; 192 / 260</span>
+  </div>
+
+  <div class="paper-card" id="card-bio-p1">
+    <div class="card-top">
+      <span class="paper-name">Paper 1</span>
+      <input type="checkbox" class="tick-box" id="bio-p1-tick" onchange="toggleTick('bio-p1')">
+    </div>
+    <div class="card-stats">
+      <div class="stat-box"><span class="stat-label">Out of</span><span class="stat-value">91</span></div>
+      <div class="stat-box"><span class="stat-label">Min A*</span><span class="stat-value">67</span></div>
+      <div class="stat-box target-box"><span class="stat-label">Target</span><span class="stat-value">74</span></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-bg"><div class="bar-fill" style="width:81%"></div></div>
+      <span class="bar-pct">81%</span>
+    </div>
+    <div class="card-bottom">
+      <span class="score-label">Score:</span>
+      <input class="score-input" type="number" min="0" max="91" placeholder="--" oninput="checkStatus(this,74,91,'bio-p1-s')">
+      <span class="status-pill empty" id="bio-p1-s">enter score</span>
+    </div>
+  </div>
+
+  <div class="paper-card" id="card-bio-p2">
+    <div class="card-top">
+      <span class="paper-name">Paper 2</span>
+      <input type="checkbox" class="tick-box" id="bio-p2-tick" onchange="toggleTick('bio-p2')">
+    </div>
+    <div class="card-stats">
+      <div class="stat-box"><span class="stat-label">Out of</span><span class="stat-value">91</span></div>
+      <div class="stat-box"><span class="stat-label">Min A*</span><span class="stat-value">67</span></div>
+      <div class="stat-box target-box"><span class="stat-label">Target</span><span class="stat-value">74</span></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-bg"><div class="bar-fill" style="width:81%"></div></div>
+      <span class="bar-pct">81%</span>
+    </div>
+    <div class="card-bottom">
+      <span class="score-label">Score:</span>
+      <input class="score-input" type="number" min="0" max="91" placeholder="--" oninput="checkStatus(this,74,91,'bio-p2-s')">
+      <span class="status-pill empty" id="bio-p2-s">enter score</span>
+    </div>
+  </div>
+
+  <div class="paper-card" id="card-bio-p3">
+    <div class="card-top">
+      <span class="paper-name">Paper 3</span>
+      <input type="checkbox" class="tick-box" id="bio-p3-tick" onchange="toggleTick('bio-p3')">
+    </div>
+    <div class="card-stats">
+      <div class="stat-box"><span class="stat-label">Out of</span><span class="stat-value">78</span></div>
+      <div class="stat-box"><span class="stat-label">Min A*</span><span class="stat-value">58</span></div>
+      <div class="stat-box target-box"><span class="stat-label">Target</span><span class="stat-value">65</span></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-bg"><div class="bar-fill" style="width:83%"></div></div>
+      <span class="bar-pct">83%</span>
+    </div>
+    <div class="card-bottom">
+      <span class="score-label">Score:</span>
+      <input class="score-input" type="number" min="0" max="78" placeholder="--" oninput="checkStatus(this,65,78,'bio-p3-s')">
+      <span class="status-pill empty" id="bio-p3-s">enter score</span>
+    </div>
+  </div>
+
+  <div class="total-row">
+    <span class="total-label">Total target</span>
+    <span class="total-nums">213 / 260 &middot; 82%</span>
+  </div>
+</div>
+
+<!-- CHEMISTRY -->
+
+<div class="subject chem">
+  <div class="subject-head">
+    <span class="subject-name">AQA Chemistry</span>
+    <span class="subject-boundary">A* &#8776; 239 / 300</span>
+  </div>
+
+  <div class="paper-card" id="card-chem-p1">
+    <div class="card-top">
+      <span class="paper-name">Paper 1</span>
+      <input type="checkbox" class="tick-box" id="chem-p1-tick" onchange="toggleTick('chem-p1')">
+    </div>
+    <div class="card-stats">
+      <div class="stat-box"><span class="stat-label">Out of</span><span class="stat-value">105</span></div>
+      <div class="stat-box"><span class="stat-label">Min A*</span><span class="stat-value">84</span></div>
+      <div class="stat-box target-box"><span class="stat-label">Target</span><span class="stat-value">90</span></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-bg"><div class="bar-fill" style="width:86%"></div></div>
+      <span class="bar-pct">86%</span>
+    </div>
+    <div class="card-bottom">
+      <span class="score-label">Score:</span>
+      <input class="score-input" type="number" min="0" max="105" placeholder="--" oninput="checkStatus(this,90,105,'chem-p1-s')">
+      <span class="status-pill empty" id="chem-p1-s">enter score</span>
+    </div>
+  </div>
+
+  <div class="paper-card" id="card-chem-p2">
+    <div class="card-top">
+      <span class="paper-name">Paper 2</span>
+      <input type="checkbox" class="tick-box" id="chem-p2-tick" onchange="toggleTick('chem-p2')">
+    </div>
+    <div class="card-stats">
+      <div class="stat-box"><span class="stat-label">Out of</span><span class="stat-value">105</span></div>
+      <div class="stat-box"><span class="stat-label">Min A*</span><span class="stat-value">84</span></div>
+      <div class="stat-box target-box"><span class="stat-label">Target</span><span class="stat-value">90</span></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-bg"><div class="bar-fill" style="width:86%"></div></div>
+      <span class="bar-pct">86%</span>
+    </div>
+    <div class="card-bottom">
+      <span class="score-label">Score:</span>
+      <input class="score-input" type="number" min="0" max="105" placeholder="--" oninput="checkStatus(this,90,105,'chem-p2-s')">
+      <span class="status-pill empty" id="chem-p2-s">enter score</span>
+    </div>
+  </div>
+
+  <div class="paper-card" id="card-chem-p3">
+    <div class="card-top">
+      <span class="paper-name">Paper 3</span>
+      <input type="checkbox" class="tick-box" id="chem-p3-tick" onchange="toggleTick('chem-p3')">
+    </div>
+    <div class="card-stats">
+      <div class="stat-box"><span class="stat-label">Out of</span><span class="stat-value">90</span></div>
+      <div class="stat-box"><span class="stat-label">Min A*</span><span class="stat-value">71</span></div>
+      <div class="stat-box target-box"><span class="stat-label">Target</span><span class="stat-value">77</span></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-bg"><div class="bar-fill" style="width:86%"></div></div>
+      <span class="bar-pct">86%</span>
+    </div>
+    <div class="card-bottom">
+      <span class="score-label">Score:</span>
+      <input class="score-input" type="number" min="0" max="90" placeholder="--" oninput="checkStatus(this,77,90,'chem-p3-s')">
+      <span class="status-pill empty" id="chem-p3-s">enter score</span>
+    </div>
+  </div>
+
+  <div class="total-row">
+    <span class="total-label">Total target</span>
+    <span class="total-nums">257 / 300 &middot; 86%</span>
+  </div>
+</div>
+
+<!-- ECONOMICS -->
+
+<div class="subject econ">
+  <div class="subject-head">
+    <span class="subject-name">Edexcel Economics A</span>
+    <span class="subject-boundary">A* &#8776; 248 / 335 scaled</span>
+  </div>
+
+  <div class="paper-card" id="card-econ-p1">
+    <div class="card-top">
+      <span class="paper-name">Paper 1 &#8212; Microeconomics</span>
+      <input type="checkbox" class="tick-box" id="econ-p1-tick" onchange="toggleTick('econ-p1')">
+    </div>
+    <div class="card-stats">
+      <div class="stat-box"><span class="stat-label">Out of</span><span class="stat-value">100</span></div>
+      <div class="stat-box"><span class="stat-label">Min A*</span><span class="stat-value">74</span></div>
+      <div class="stat-box target-box"><span class="stat-label">Target</span><span class="stat-value">80</span></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-bg"><div class="bar-fill" style="width:80%"></div></div>
+      <span class="bar-pct">80%</span>
+    </div>
+    <div class="card-bottom">
+      <span class="score-label">Score:</span>
+      <input class="score-input" type="number" min="0" max="100" placeholder="--" oninput="checkStatus(this,80,100,'econ-p1-s')">
+      <span class="status-pill empty" id="econ-p1-s">enter score</span>
+    </div>
+  </div>
+
+  <div class="paper-card" id="card-econ-p2">
+    <div class="card-top">
+      <span class="paper-name">Paper 2 &#8212; Macroeconomics</span>
+      <input type="checkbox" class="tick-box" id="econ-p2-tick" onchange="toggleTick('econ-p2')">
+    </div>
+    <div class="card-stats">
+      <div class="stat-box"><span class="stat-label">Out of</span><span class="stat-value">100</span></div>
+      <div class="stat-box"><span class="stat-label">Min A*</span><span class="stat-value">74</span></div>
+      <div class="stat-box target-box"><span class="stat-label">Target</span><span class="stat-value">80</span></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-bg"><div class="bar-fill" style="width:80%"></div></div>
+      <span class="bar-pct">80%</span>
+    </div>
+    <div class="card-bottom">
+      <span class="score-label">Score:</span>
+      <input class="score-input" type="number" min="0" max="100" placeholder="--" oninput="checkStatus(this,80,100,'econ-p2-s')">
+      <span class="status-pill empty" id="econ-p2-s">enter score</span>
+    </div>
+  </div>
+
+  <div class="paper-card" id="card-econ-p3">
+    <div class="card-top">
+      <span class="paper-name">Paper 3 &#8212; Themes</span>
+      <input type="checkbox" class="tick-box" id="econ-p3-tick" onchange="toggleTick('econ-p3')">
+    </div>
+    <div class="card-stats">
+      <div class="stat-box"><span class="stat-label">Out of</span><span class="stat-value">100</span></div>
+      <div class="stat-box"><span class="stat-label">Min A*</span><span class="stat-value">74</span></div>
+      <div class="stat-box target-box"><span class="stat-label">Target</span><span class="stat-value">80</span></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-bg"><div class="bar-fill" style="width:80%"></div></div>
+      <span class="bar-pct">80%</span>
+    </div>
+    <div class="card-bottom">
+      <span class="score-label">Score:</span>
+      <input class="score-input" type="number" min="0" max="100" placeholder="--" oninput="checkStatus(this,80,100,'econ-p3-s')">
+      <span class="status-pill empty" id="econ-p3-s">enter score</span>
+    </div>
+  </div>
+
+  <div class="total-row">
+    <span class="total-label">Total target (raw)</span>
+    <span class="total-nums">240 / 300 &middot; 80%</span>
+  </div>
+</div>
+
+<p class="footnote">
+  Boundaries from 2024 series &middot; 2026 set on results day<br>
+  Targets buffered +6 marks per paper &middot; Tick once consistently hitting
+</p>
+
+<script>
+function checkStatus(input, target, max, statusId) {
+  var val = parseInt(input.value);
+  var pill = document.getElementById(statusId);
+  if (isNaN(val) || input.value === '') {
+    pill.className = 'status-pill empty';
+    pill.textContent = 'enter score';
+    return;
+  }
+  var pct = Math.round((val / max) * 100);
+  if (val >= target) {
+    pill.className = 'status-pill on-track';
+    pill.textContent = 'on track ' + pct + '%';
+  } else {
+    var diff = target - val;
+    pill.className = 'status-pill below';
+    pill.textContent = diff + ' short (' + pct + '%)';
+  }
+}
+
+function toggleTick(id) {
+  var cb = document.getElementById(id + '-tick');
+  var card = document.getElementById('card-' + id);
+  if (cb.checked) {
+    card.classList.add('ticked');
+  } else {
+    card.classList.remove('ticked');
+  }
+  try { localStorage.setItem(id + '-tick', cb.checked ? '1' : '0'); } catch(e) {}
+}
+
+window.addEventListener('DOMContentLoaded', function() {
+  var ids = ['bio-p1','bio-p2','bio-p3','chem-p1','chem-p2','chem-p3','econ-p1','econ-p2','econ-p3'];
+  for (var i = 0; i < ids.length; i++) {
+    try {
+      if (localStorage.getItem(ids[i] + '-tick') === '1') {
+        document.getElementById(ids[i] + '-tick').checked = true;
+        document.getElementById('card-' + ids[i]).classList.add('ticked');
+      }
+    } catch(e) {}
+  }
+});
+</script>
+
+</body>
+</html>
